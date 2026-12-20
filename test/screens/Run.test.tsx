@@ -2,6 +2,7 @@
 
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { render } from 'ink-testing-library'
+import { writeFileSync } from 'node:fs'
 import { Router } from '../../src/surfaces/tui/router.js'
 import * as runsState from '../../src/core/runs.js'
 import * as runtime from '../../src/core/runtime.js'
@@ -123,7 +124,26 @@ describe('Run hub screen', () => {
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('running')
-    expect(frame).toContain('2')
+    expect(frame).toContain('2 agents')
+    unmount()
+  })
+
+  it('uses the singular when only the lead agent is running', () => {
+    const [lead] = runsState.listAgents('run-1')
+    vi.mocked(runsState.listAgents).mockReturnValueOnce([lead])
+    const { lastFrame, unmount } = render(<Router initialScreen="Run" />)
+    const frame = lastFrame() ?? ''
+    expect(frame).toMatch(/\b1 agent\b/)
+    expect(frame).not.toContain('1 agents')
+    unmount()
+  })
+
+  it('shows the agent count in German', () => {
+    writeFileSync(process.env.REEVES_CONFIG!, JSON.stringify({ version: 2, global: { language: 'de' } }))
+    const { lastFrame, unmount } = render(<Router initialScreen="Run" />)
+    const frame = lastFrame() ?? ''
+    expect(frame).toContain('2 Agenten')
+    expect(frame).not.toContain('2 agents')
     unmount()
   })
 

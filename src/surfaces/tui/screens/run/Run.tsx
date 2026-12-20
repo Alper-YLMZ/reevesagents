@@ -7,9 +7,11 @@ import { Frame, frameBodyRows } from '../../components/Frame.js'
 import { Row } from '../../components/Row.js'
 import { Section, SectionEnd } from '../../components/Section.js'
 import { useRouter } from '../../router.js'
+import { agentCountLabel } from '../../utils/agentLabel.js'
 import { colors } from '../../utils/tokens.js'
 import { listAgents, readRun } from '../../../../core/runs.js'
 import { useToast } from '../../contexts/ToastContext.js'
+import { useLanguage } from '../../contexts/LanguageContext.js'
 import { openRunTabs } from '../../../../core/runtime.js'
 import type { RunRecord } from '../../../../core/types.js'
 
@@ -42,6 +44,7 @@ interface SelectableItem {
 export function Run() {
   const { selectedRunId, push, pop } = useRouter()
   const { toast } = useToast()
+  const { t } = useLanguage()
   const { rows: termRows } = useWindowSize()
   const bodyRows = frameBodyRows(termRows, true, true)
   const compactBody = bodyRows <= 8
@@ -193,13 +196,13 @@ export function Run() {
 
   // Inline summary line. Skips empty/default fields. Truncates at terminal width.
   const isRunEnded = run.status === 'ended' || run.ended_at !== null
-  const summaryParts: string[] = []
-  summaryParts.push(`${agents.length} agents`)
+  const agentCount = agentCountLabel(t, agents.length)
+  const summaryParts = [agentCount]
   if (run.tmux_session) summaryParts.push(`session ${run.tmux_session}`)
   summaryParts.push(`workdir ${run.working_dir}`)
   const summaryLine = summaryParts.join(' · ')
 
-  let statusContext = `${run.name} · ${run.status} · ${agents.length} agents`
+  let statusContext = `${run.name} · ${run.status} · ${agentCount}`
   if (selected && selected.action !== '__section__') {
     const actionLabels: Record<string, string> = {
       Agents: 'view agents',
@@ -242,7 +245,7 @@ export function Run() {
             const isDisabledAddWorker = item.action === 'AddWorker' && isRunEnded
             const primary = item.action === 'StopRun' && isRunEnded ? 'Delete Run' : LABELS[item.action]
             const hints: Record<RowItem, string> = {
-              Agents: `${agents.length} agents`,
+              Agents: agentCount,
               Output: 'peek across all agents',
               OpenTabs: isRunEnded ? 'run is ended' : 'switch to tmux tabs for this run',
               AddWorker: isRunEnded ? 'run is ended' : 'add an agent to this run',
@@ -287,7 +290,7 @@ export function Run() {
             const primary = item.action === 'StopRun' && isRunEnded ? 'Delete Run' : LABELS[item.action]
 
             const hints: Record<RowItem, string> = {
-              Agents: `${agents.length} agents`,
+              Agents: agentCount,
               Output: 'peek across all agents',
               OpenTabs: isRunEnded ? 'run is ended' : 'switch to tmux tabs for this run',
               AddWorker: isRunEnded ? 'run is ended' : 'add an agent to this run',
